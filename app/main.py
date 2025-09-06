@@ -1,13 +1,23 @@
+import uvicorn
+import logging
 from fastapi import FastAPI
 from app.routers import users
-import uvicorn
+
+# Логгер для вывода в терминале
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.StreamHandler()
+    ]
+)
 
 app = FastAPI(
     title="Админ-панель",
-    description="Как мог сделал",
+    description="Админ-панель для просмотра и редактирования данных пользователей",
 )
 
-# Подключаем роутеры для пользователей
+# Подключаем endpoint пользователей
 app.include_router(users.router, prefix="/admin/users", tags=["users"])
 
 if __name__ == "__main__":
