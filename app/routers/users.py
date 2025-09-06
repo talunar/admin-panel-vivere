@@ -55,8 +55,7 @@ def update_user(user_id: int, user_data: schemas.UserUpdate, db: Session = Depen
     updated_user = crud.update_user(db=db, db_user=db_user, user_data=user_data)
     return updated_user
 
-#####
-# Роут для удаления пользователя
+#Роут для удаления пользователя
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id: int, db: Session = Depends(get_db)):
     """
