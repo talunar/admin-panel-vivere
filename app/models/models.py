@@ -3,7 +3,6 @@ from sqlalchemy import Column, Integer, String, Float, DateTime,ForeignKey, Bool
 from sqlalchemy.orm import relationship
 from app.database.database import Base
 
-# модель юзеров
 class User(Base):
     __tablename__ = "user"
     id = Column(Integer, primary_key=True, index=True)
@@ -14,7 +13,6 @@ class User(Base):
     is_activate = Column(Boolean, default=True)
     cdate = Column (DateTime, default=datetime.datetime.now())
     mdate = Column (DateTime)
-    # `uselist=False` указывает на связь "один к одному" (один пользователь имеет только один набор параметров)
     user_param = relationship("UserParams", back_populates="user", uselist=False)
 
 class UserParams(Base):
