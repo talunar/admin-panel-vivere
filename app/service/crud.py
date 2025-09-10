@@ -53,19 +53,37 @@ def create_user(db: Session, user: schemas.UserCreate):
 
 
 def update_user(db: Session, db_user: models.User, user_data: schemas.UserUpdate):
-    """Обновление существующего пользователя."""
+    """Обновление существующего пользователя и его параметров."""
     logger.info(f"Начало обновления пользователя с ID: {db_user.id}")
     try:
+        user_params_data = user_data.model_dump(exclude_unset=True).pop("user_params", None)
+
+        # Обновление полей пользователя
         for field, value in user_data.model_dump(exclude_unset=True).items():
-            if field == "birthdate" and value:
-                setattr(db_user, field, datetime.datetime.combine(value, datetime.time()))
-            else:
+            if field != "user_params":  # Исключаем user_params
                 setattr(db_user, field, value)
+
+        # Обновление параметров пользователя (UserParams)
+        if user_params_data:
+            db_user_params = db.query(models.UserParams).filter(models.UserParams.user_id == db_user.id).first()
+
+            if db_user_params:
+                # Обновляем существующие параметры
+                for field, value in user_params_data.items():
+                    setattr(db_user_params, field, value)
+                db.add(db_user_params)
+                logger.info(f"Параметры пользователя для ID: {db_user.id} успешно обновлены.")
+            else:
+                # Создаем новые параметры, если их не было
+                db_user_params = models.UserParams(**user_params_data, user_id=db_user.id)
+                db.add(db_user_params)
+                logger.info(f"Новые параметры пользователя для ID: {db_user.id} успешно созданы.")
+
         db_user.mdate = datetime.datetime.now()
-        db.add(db_user)
         db.commit()
         db.refresh(db_user)
         logger.info(f"Пользователь с ID: {db_user.id} успешно обновлен.")
+
         return db_user
     except Exception as e:
         logger.error(f"Ошибка в CRUD-операции при обновлении пользователя с ID: {db_user.id}: {e}", exc_info=True)

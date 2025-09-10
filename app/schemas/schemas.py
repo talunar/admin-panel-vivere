@@ -1,14 +1,12 @@
 from datetime import date, datetime
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, computed_field
 from typing import Optional
-from datetime import date
 
 
 # Схема параметров пользователя. Вынесено отдельно из UserBase
 class UserParamsBase(BaseModel):
     weight: Optional[float] = None
     height: Optional[int] = None
-    age: Optional[int] = None
 
 # Схема пользователя
 class UserBase(BaseModel):
@@ -16,6 +14,7 @@ class UserBase(BaseModel):
     last_name: str
     birthdate: date
     email: EmailStr
+    user_params: Optional[UserParamsBase] = None
 
 
 class UserParamsCreate(UserParamsBase):
@@ -31,7 +30,7 @@ class UserUpdate(BaseModel):
     last_name: Optional[str] = None
     birthdate: Optional[date] = None
     email: Optional[EmailStr] = None
-    #user_params: Optional[UserParamsBase] = None # Нужно добавить, так как отсутствует апдейт по user_params
+    user_params: Optional[UserParamsBase] = None
 
 
 # Нужно для ответа клиенту, определяет, какие данные отдает api по параметрам
@@ -45,10 +44,22 @@ class UserParams(UserParamsBase):
 # Нужно для ответа клиенту, определяет, какие данные отдает api
 class User(UserBase):
     id: int
+    first_name: str
+    last_name: str
+    birthdate: date
+    email: EmailStr
     is_activate: bool
     cdate: Optional[datetime] = None
     mdate: Optional[datetime] = None
     user_params: Optional[UserParams] = None
+
+    @computed_field
+    def age(self) -> Optional[int]:
+        if self.birthdate:
+            today = date.today()
+            return today.year - self.birthdate.year - \
+                   ((today.month, today.day) < (self.birthdate.month, self.birthdate.day))
+        return None
 
     model_config = ConfigDict(from_attributes=True)
 
