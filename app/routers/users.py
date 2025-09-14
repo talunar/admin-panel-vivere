@@ -65,22 +65,21 @@ def update_user(user_id: int, user_data: schemas.UserUpdate, db: Session = Depen
 # Роут для удаления пользователя
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id: int, db: Session = Depends(get_db)):
-    logger.info(f"Попытка удалить пользователя с ID: {user_id}")
+    logger.info(f"Получен запрос на деактивацию пользователя с ID: {user_id}")
+
+    # Сначала проверяем существование пользователя
     db_user = crud.get_user(db=db, user_id=user_id)
     if not db_user:
         logger.warning(f"Попытка удаления несуществующего пользователя с ID: {user_id}")
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    # Если пользователь найден, удаляем его
     try:
         crud.delete_user(db=db, user_id=user_id)
-        logger.info(f"Пользователь с ID: {user_id} успешно удален.")
-        return
+        logger.info(f"Пользователь с ID: {user_id} успешно деактивирован.")
     except Exception as e:
         logger.error(f"Произошла ошибка при удалении пользователя с ID: {user_id}: {e}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Произошла внутренняя ошибка сервера."
-        )
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail="Произошла внутренняя ошибка сервера.")
+
 

@@ -4,7 +4,6 @@ from app.models import models
 from app.schemas import schemas
 import datetime
 
-# Создаем логгер для этого модуля
 logger = logging.getLogger(__name__)
 
 
@@ -57,12 +56,10 @@ def update_user(db: Session, db_user: models.User, user_data: schemas.UserUpdate
     logger.info(f"Начало обновления пользователя с ID: {db_user.id}")
     try:
         user_params_data = user_data.model_dump(exclude_unset=True).pop("user_params", None)
-
         # Обновление полей пользователя
         for field, value in user_data.model_dump(exclude_unset=True).items():
             if field != "user_params":  # Исключаем user_params
                 setattr(db_user, field, value)
-
         # Обновление параметров пользователя (UserParams)
         if user_params_data:
             db_user_params = db.query(models.UserParams).filter(models.UserParams.user_id == db_user.id).first()
@@ -91,17 +88,18 @@ def update_user(db: Session, db_user: models.User, user_data: schemas.UserUpdate
 
 
 def delete_user(db: Session, user_id: int):
-    """Удаление пользователя."""
-    logger.warning(f"Начало удаления пользователя с ID: {user_id}")
+    """ деактивация пользователя (is_activate в False)"""
+    logger.warning(f"Деактивация пользователя с ID: {user_id}")
     try:
         db_user = db.query(models.User).filter(models.User.id == user_id).first()
         if db_user:
-            db.delete(db_user)
+            db_user.is_activate = False
+            db_user.mdate = datetime.datetime.now()
             db.commit()
-            logger.warning(f"Пользователь с ID: {user_id} успешно удален.")
+            logger.info(f"Пользователь с ID: {user_id} успешно деактивирован.")
             return True
         logger.warning(f"Попытка удаления несуществующего пользователя с ID: {user_id}")
         return False
     except Exception as e:
-        logger.error(f"Ошибка в CRUD-операции при удалении пользователя с ID: {user_id}: {e}", exc_info=True)
-        raise e
+        logger.error(f"Ошибка в CRUD-операции при деактивации пользователя с ID: {user_id}: {e}", exc_info=True)
+        return False

@@ -1,16 +1,14 @@
 import uvicorn
 import logging
 from fastapi import FastAPI
+from app.config import configure_logging
 from app.routers import users
 
-# Логгер для вывода в терминале
-logging.basicConfig(
-    level=logging.DEBUG,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.StreamHandler()
-    ]
-)
+# Настраиваем логирование один раз при запуске приложения
+configure_logging()
+
+# Получаем экземпляр логгера для этого модуля
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Админ-панель",
