@@ -13,11 +13,13 @@ class User(Base):
     is_activate = Column(Boolean, default=True)
     cdate = Column (DateTime, default=datetime.datetime.now())
     mdate = Column (DateTime)
+    gender = Column(String)
     user_param = relationship("UserParams", back_populates="user", uselist=False, cascade="all, delete-orphan")
 
 class UserParams(Base):
     __tablename__ = "user_param"
     id = Column(Integer, primary_key=True, index=True)
+    age = Column(Integer)
     weight = Column(Float)
     height = Column(Integer)
     # Добавляем ForeignKey для связи с таблицей users
