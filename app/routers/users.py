@@ -1,7 +1,7 @@
 from typing import List
 from fastapi import APIRouter, HTTPException, status, Depends
 from sqlalchemy.orm import Session
-from app.schemas import schemas
+from app.schemas import user_shem
 from app.service import crud
 from app.database.database import get_db
 
@@ -9,8 +9,8 @@ router = APIRouter()
 
 
 # Роут для создания нового пользователя
-@router.post("/", response_model=schemas.UserBase, status_code=status.HTTP_201_CREATED)
-def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
+@router.post("/", response_model=user_shem.UserBase, status_code=status.HTTP_201_CREATED)
+def create_user(user: user_shem.UserCreate, db: Session = Depends(get_db)):
     """
     Создание нового пользователя.
     """
@@ -22,7 +22,7 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
 
 
 # Роут для получения списка всех пользователей
-@router.get("/", response_model=List[schemas.UserBase])
+@router.get("/", response_model=List[user_shem.UserBase])
 def read_users(db: Session = Depends(get_db)):
     """
     Получение списка всех пользователей.
@@ -31,7 +31,7 @@ def read_users(db: Session = Depends(get_db)):
 
 
 # Роут для получения пользователя по его ID
-@router.get("/{user_id}", response_model=schemas.UserBase)
+@router.get("/{user_id}", response_model=user_shem.UserBase)
 def read_user(user_id: int, db: Session = Depends(get_db)):
     """
     Получение пользователя по его ID.
@@ -43,8 +43,8 @@ def read_user(user_id: int, db: Session = Depends(get_db)):
 
 
 # Роут для обновления существующего пользователя
-@router.put("/{user_id}", response_model=schemas.UserBase)
-def update_user(user_id: int, user_data: schemas.UserUpdate, db: Session = Depends(get_db)):
+@router.put("/{user_id}", response_model=user_shem.UserBase)
+def update_user(user_id: int, user_data: user_shem.UserUpdate, db: Session = Depends(get_db)):
     """
     Обновление существующего пользователя по ID.
     """

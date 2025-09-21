@@ -1,7 +1,7 @@
 from typing import List
 from fastapi import APIRouter, HTTPException, status, Depends
 from sqlalchemy.orm import Session
-from app.schemas import schemas
+from app.schemas import user_shem
 from app.service import crud
 from app.database.database import get_db
 

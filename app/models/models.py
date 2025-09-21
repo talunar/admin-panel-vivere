@@ -28,6 +28,20 @@ class UserParams(Base):
 
     user = relationship("User", back_populates="user_param")
 
+
+class Category(Base):
+    __tablename__ = "category"
+
+    id = Column(Integer, primary_key=True)
+    title = Column(String, unique=True, index=True)
+    is_main_screen = Column(Boolean, default=False)
+    cdate = Column(DateTime, default=datetime.datetime.now(), doc="create date")
+    mdate = Column(DateTime, doc="update date")
+    ddate = Column(DateTime, doc="delete date")
+    cuser = Column(Integer, ForeignKey("user.id"), doc="create user")
+    muser = Column(Integer, ForeignKey("user.id"), doc="update user")
+    duser = Column(Integer, ForeignKey("user.id"), doc="delete user")
+
 # модель тренеров
 #class Trainer(Base):
     # __tablename__ = "trainers"
