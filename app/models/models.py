@@ -13,7 +13,7 @@ class User(Base):
     is_activate = Column(Boolean, default=True)
     cdate = Column (DateTime, default=datetime.datetime.now())
     mdate = Column (DateTime)
-    gender = Column(String)
+    gender = Column(Integer, nullable=True)
     user_param = relationship("UserParams", back_populates="user", uselist=False, cascade="all, delete-orphan")
 
 class UserParams(Base):

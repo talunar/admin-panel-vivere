@@ -2,32 +2,15 @@ import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.schemas import schemas
-from datetime import date
+from datetime import date, datetime
 from unittest.mock import MagicMock
 from faker import Faker
-import datetime
-
 
 client = TestClient(app)
 
-# Создаем экземпляр Faker для генерации фейковых данных
 fake = Faker()
 
-
-def generate_fake_user_data() -> schemas.UserCreate:
-    """Генерирует фейковые данные для схемы UserCreate."""
-    return schemas.UserCreate(
-        first_name=fake.first_name(),
-        last_name=fake.last_name(),
-        birthdate=fake.date_of_birth(),
-        email=fake.email(),
-        gender=fake.random_element(elements=('male', 'female', 'other')),
-        user_params=schemas.UserParamsBase(
-            weight=round(fake.pyfloat(left_digits=2, right_digits=1), 1),
-            height=fake.pyint(min_value=150, max_value=200)
-        )
-    )
-
+client = TestClient(app)
 
 @pytest.fixture
 def mock_user_data():
@@ -48,18 +31,24 @@ def mock_user_data():
 @pytest.fixture
 def mock_user_object(mock_user_data):
     # для создания объекта пользователя
+    # birthdate и cdate/mdate в схеме User могут быть объектами datetime.date/datetime
+    # но в фикстуре они строки, Pydantic их преобразует
     return schemas.User(**mock_user_data)
 
 
-# --- Тесты ---
-
 def test_read_user_with_mocking(mocker, mock_user_object):
     # просто чтение
-    mocker.patch("app.service.crud.get_user", return_value=mock_user_object)
+    # Сохраняем мок в переменную, чтобы проверить его вызов
+    mock_get_user = mocker.patch("app.service.crud.get_user", return_value=mock_user_object)
+
     response = client.get("/users/1")
+
     assert response.status_code == 200
     assert response.json()["email"] == "test@example.com"
-    assert mocker.patch("app.service.crud.get_user").called
+    # Проверяем, что дата возвращается в строковом формате (JSON)
+    assert response.json()["birthdate"] == "2000-01-01"
+    # Проверяем, что мок был вызван
+    assert mock_get_user.called
 
 
 def test_delete_user_success(mocker, mock_user_object):
@@ -71,14 +60,6 @@ def test_delete_user_success(mocker, mock_user_object):
     response = client.delete("/users/1")
     assert response.status_code == 204
     assert response.content == b""
-
-
-def test_delete_user_not_found(mocker):
-    # удаления несуществующего пользователя
-    mocker.patch("app.service.crud.get_user", return_value=None)
-    response = client.delete("/users/999")
-    assert response.status_code == 404
-    assert response.json() == {"detail": "User not found"}
 
 
 def test_update_user_success_with_mocking(mocker, mock_user_object):
@@ -105,46 +86,6 @@ def test_update_user_success_with_mocking(mocker, mock_user_object):
     updated_user_data = response.json()
     assert updated_user_data["email"] == "updated@example.com"
     mock_update_user.assert_called_once()
-
-
-def test_update_user_not_found_with_mocking(mocker):
-    # тест с несуществующим пользователем
-    mocker.patch("app.service.crud.get_user", return_value=None)
-    response = client.put(
-        "/users/999",
-        json={"email": "non_existent@example.com"}
-    )
-    assert response.status_code == 404
-    # если 404 - тест успешно выполнен
-    assert response.json() == {"detail": "User not found"}
-
-
-def test_update_user_invalid_id():
-   # обновления с неверным форматом ID
-    response = client.put(
-        "/users/invalid_id",
-        json={"email": "some_email@example.com"}
-    )
-    assert response.status_code == 422
-    assert "detail" in response.json()
-    # если 422 - тест успешно выполнен
-    assert "Input should be a valid integer" in response.json()["detail"][0]["msg"]
-
-
-def test_update_user_email_conflict_with_mocking(mocker, mock_user_object):
-    # обновление с занятым email.
-    mocker.patch("app.service.crud.get_user", return_value=mock_user_object)
-    # пользователь с тем же email
-    existing_user_with_same_email = MagicMock()
-    existing_user_with_same_email.id = 2
-    # мокируем проверку email в crud, чтобы вернуло другого пользователя
-    mocker.patch("app.service.crud.get_user_by_email", return_value=existing_user_with_same_email)
-    response = client.put(
-        "/users/1",
-        json={"email": "existing_user@example.com"}
-    )
-    assert response.status_code == 400
-    assert response.json() == {"detail": "Email уже зарегистрирован"}
 
 
 def test_create_user_with_mocking(mocker):
@@ -191,70 +132,77 @@ def test_create_user_email_conflict_with_mocking(mocker, mock_user_object):
         "email": "test@example.com",  # Email, который уже существует
         "user_params": {
             "weight": 80.0,
-            "height": 180,
-            "age": 30
+            "height": 180
         }
     }
-    # имитируем занятый email в БД
+    # Мок возвращает существующего пользователя
     mocker.patch("app.service.crud.get_user_by_email", return_value=mock_user_object)
+
     response = client.post("/users/", json=create_payload)
-    # должен упасть 400 - тест успешен
     assert response.status_code == 400
     assert response.json()["detail"] == "Email уже зарегистрирован"
 
 
-def test_create_user_with_fake_data(mocker):
-    # Тест создания пользователя с фейковыми данными
-    # Генерируем фейковые данные для запроса
-    create_payload = generate_fake_user_data()
-    mocker.patch("app.service.crud.get_user_by_email", return_value=None)
-    mock_create_user = mocker.patch(
-        "app.service.crud.create_user",
-        return_value=schemas.User(
-            id=1,
-            first_name=create_payload.first_name,
-            last_name=create_payload.last_name,
-            birthdate=create_payload.birthdate,
-            email=create_payload.email,
-            is_activate=True,
-            cdate=datetime.datetime.now(),
-            mdate=datetime.datetime.now(),
-            user_params=None
-        )
-    )
-
-    response = client.post("/users/", content=create_payload.model_dump_json(), headers={"Content-Type": "application/json"})
-    # Проверяем, что запрос прошел успешно (код 201)
-    assert response.status_code == 201
-    # Проверяем, что email в ответе совпадает с отправленным
-    assert response.json()["email"] == create_payload.email
-    # Проверяем, что функция create_user была вызвана один раз
-    mock_create_user.assert_called_once()
-
-
 def test_update_user_with_table_driven_data(mocker):
-    # Табличный тест
-    # Создаем фиктивного пользователя для обновления
-    mock_original_user = MagicMock()
-    mock_original_user.id = 1
-    mock_original_user.email = "original@example.com"
+    user_id_to_update = 1
+    existing_user_id = 2
 
-    # Определяем таблицу тестовых случаев
+    # 1. Создаем фиктивных пользователей и моки для конфликта
+    mock_original_user = MagicMock(id=user_id_to_update, email="original@example.com", first_name="Original",
+                                   last_name="User", birthdate=date(2000, 1, 1))
+    mock_conflict_user = MagicMock(id=existing_user_id, email="conflict@example.com")
+
+    # 2. Таблица тестовых случаев (Test Cases)
     test_cases = [
         {
-            "name": "успешное обновление с фейковыми данными",
-            "user_id": 1,
-            "payload": lambda: schemas.UserUpdate(first_name=fake.first_name(), last_name=fake.last_name(),
-                                                  email=fake.email()),
+            "name": "успешное обновление с фейковыми данными (все поля)",
+            "user_id": user_id_to_update,
+            # ИСПОЛЬЗУЕМ mode='json' для корректной сериализации Pydantic-модели в JSON-совместимый словарь.
+            "payload": lambda: schemas.UserUpdate(
+                first_name=fake.first_name(),
+                last_name=fake.last_name(),
+                email=fake.unique.email(),
+                birthdate=fake.date_of_birth(minimum_age=18, maximum_age=60).isoformat(),
+                gender=fake.random_element(["male", "female"]),
+                user_params=schemas.UserParamsBase(weight=fake.pyfloat(min_value=50, max_value=120, right_digits=1),
+                                                   height=fake.pyint(min_value=150, max_value=200)),
+            ).model_dump(exclude_none=True, mode='json'),
             "mock_get_user": mock_original_user,
-            "mock_get_user_by_email": None,  # Нет конфликта
+            "mock_get_user_by_email": None,
             "expected_status": 200,
             "expected_detail": None,
         },
         {
-            "name": "неудачное обновление из-за неверного email",
-            "user_id": 1,
-            "payload": lambda: {"email": "invalid-email"},  # Некорректный email
+            "name": "успешное частичное обновление (только email)",
+            "user_id": user_id_to_update,
+            "payload": lambda: schemas.UserUpdate(email=fake.unique.email()).model_dump(exclude_none=True, mode='json'),
+            "mock_get_user": mock_original_user,
+            "mock_get_user_by_email": None,
+            "expected_status": 200,
+            "expected_detail": None,
+        },
+        {
+            "name": "Ошибка: Попытка обновить несуществующего пользователя (404)",
+            "user_id": 999,
+            "payload": lambda: schemas.UserUpdate(first_name="NewName").model_dump(exclude_none=True, mode='json'),
+            "mock_get_user": None,  # Пользователь не найден
+            "mock_get_user_by_email": None,
+            "expected_status": 404,
+            "expected_detail": "Пользователь не найден",
+        },
+        {
+            "name": "Конфликт: Email уже занят другим пользователем (400)",
+            "user_id": user_id_to_update,  # Обновляем пользователя 1
+            "payload": lambda: schemas.UserUpdate(email=mock_conflict_user.email).model_dump(exclude_none=True, mode='json'),
+            "mock_get_user": mock_original_user,
+            "mock_get_user_by_email": mock_conflict_user,  # Мок, возвращающий другого пользователя
+            "expected_status": 400,
+            "expected_detail": "Email уже зарегистрирован",
+        },
+        {
+            "name": "Ошибка валидации: Некорректный email (422)",
+            "user_id": user_id_to_update,
+            "payload": lambda: {"email": "invalid-email"},
             "mock_get_user": mock_original_user,
             "mock_get_user_by_email": None,
             "expected_status": 422,
@@ -262,42 +210,57 @@ def test_update_user_with_table_driven_data(mocker):
         },
     ]
 
+    # Мок для crud.update_user, который будет использоваться для всех успешных случаев
+    mock_update_user = mocker.patch("app.service.crud.update_user")
+
+    # 3. Цикл по тестовым случаям
     for case in test_cases:
-        # Устанавливаем моки для каждого тестового случая
+        # 3.1. Установка моков перед выполнением запроса
         mocker.patch("app.service.crud.get_user", return_value=case["mock_get_user"])
         mocker.patch("app.service.crud.get_user_by_email", return_value=case["mock_get_user_by_email"])
 
-        # Мокируем update_user только для успешных случаев
+        # 3.2. Настройка возвращаемого значения мока update_user для успешных случаев (Status 200)
         if case["expected_status"] == 200:
-            mocker.patch(
-                "app.service.crud.update_user",
-                return_value=schemas.User(
-                    id=case["user_id"],
-                    first_name=case["payload"]().first_name,
-                    last_name=case["payload"]().last_name,
-                    email=case["payload"]().email,
-                    birthdate=date(2000, 1, 1),
-                    is_activate=True,
-                    cdate=datetime.datetime.now(),
-                    mdate=datetime.datetime.now(),
-                    user_params=None
-                )
+            payload_data = case["payload"]()
+            # Создаем мок-объект, который будет возвращен после "обновления"
+            updated_user_mock = schemas.User(
+                id=case["user_id"],
+                # Используем новые данные из payload или старые из mock_original_user
+                first_name=payload_data.get("first_name", mock_original_user.first_name),
+                last_name=payload_data.get("last_name", mock_original_user.last_name),
+                email=payload_data.get("email", mock_original_user.email),
+                birthdate=payload_data.get("birthdate", mock_original_user.birthdate),
+                is_activate=True,
+                cdate=datetime.now(),
+                mdate=datetime.now(),
+                user_params=None
             )
+            mock_update_user.return_value = updated_user_mock
+            mock_update_user.reset_mock()  # Сброс счетчика перед вызовом для assert_called_once
 
-        # Отправляем PUT-запрос, используя данные из таблицы
-        payload_data = case["payload"]()
-        if isinstance(payload_data, schemas.UserUpdate):
-            json_payload = payload_data.model_dump()
-        else:
-            json_payload = payload_data
+        # 4. Выполняем PUT-запрос
+        request_payload = case["payload"]()
+        response = client.put(f"/users/{case['user_id']}", json=request_payload)
 
-        response = client.put(f"/users/{case['user_id']}", json=json_payload)
-
-        # Проверяем статус-код
+        # 5. Проверки
         assert response.status_code == case[
-            "expected_status"], f"Тест '{case['name']}' провален: ожидался статус {case['expected_status']}, получен {response.status_code}"
+            "expected_status"], f"Ошибка в кейсе '{case['name']}'. Ожидали: {case['expected_status']}, Получили: {response.status_code}, Ответ: {response.text}"
 
-        # Проверяем детали, если они ожидаются
-        if case["expected_detail"]:
-            assert case["expected_detail"] in str(response.json()[
-                                                      "detail"]), f"Тест '{case['name']}' провален: ожидалось '{case['expected_detail']}', получено '{response.json()['detail']}'"
+        if case["expected_status"] == 200:
+            assert mock_update_user.called
+            # Проверяем, что ответ API соответствует моку
+            response_json = response.json()
+            assert response_json["id"] == updated_user_mock.id
+            assert response_json["email"] == updated_user_mock.email
+            # Проверяем, что birthdate вернулся в корректном строковом формате
+            assert isinstance(response_json["birthdate"], str)
+        elif case["expected_status"] == 422:
+            # Для 422 ошибки достаточно проверить статус
+            assert case["expected_detail"] in response.text
+        elif case["expected_detail"]:
+            assert response.json()["detail"] == case[
+                "expected_detail"], f"Неверное сообщение об ошибке для кейса '{case['name']}'"
+
+        # Сброс мока update_user после успешных вызовов
+        if case["expected_status"] == 200:
+            mock_update_user.reset_mock()

@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, computed_field, field_validator
-from typing import Optional
+from typing import Optional, Literal
 
 
 # Схема параметров пользователя. Вынесено отдельно из UserBase
@@ -26,7 +26,8 @@ class UserBase(BaseModel):
     last_name: str
     birthdate: date
     email: EmailStr
-    gender: Optional[str] = None
+    # 1 - муж, 2 - жен, или None
+    gender: Optional[Literal[1, 2]] = None
     user_params: Optional[UserParamsBase] = None
 
     @field_validator('first_name', 'last_name')
@@ -41,11 +42,7 @@ class UserBase(BaseModel):
             raise ValueError('Укажите корректную дату рождения')
         return v
 
-    @field_validator('gender')
-    def validate_gender(cls, v):
-        if v is not None and v.lower() not in ['male', 'female','муж', 'жен']:
-            raise ValueError('Некорректное значение. Укажите, пожалуйста:  male, female, муж, жен')
-        return v
+
 
 class UserCreate(UserBase):
     user_params: Optional[UserParamsBase] = None
@@ -56,6 +53,7 @@ class UserUpdate(BaseModel):
     last_name: Optional[str] = None
     birthdate: Optional[date] = None
     email: Optional[EmailStr] = None
+    gender: Optional[Literal[1, 2]] = None
     user_params: Optional[UserParamsBase] = None
 
 
