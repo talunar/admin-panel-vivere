@@ -10,14 +10,14 @@ class UserParamsBase(BaseModel):
 
     @field_validator('weight')
     def validate_weight(cls, v):
-        if v is not None and v <= 0:
-            raise ValueError('Вес не может быть отрицательным числом')
+        if v is not None and v < 0:
+            raise ValueError('Вес не может быть отрицательным или равен 0')
         return v
 
     @field_validator('height')
     def validate_height(cls, v):
-        if v is not None and v <= 0:
-            raise ValueError('Рост не может быть отрицательным числом')
+        if v is not None and v < 0:
+            raise ValueError('Рост не может быть отрицательным или равен 0')
         return v
 
 # Схема пользователя
@@ -26,8 +26,8 @@ class UserBase(BaseModel):
     last_name: str
     birthdate: date
     email: EmailStr
-    # 1 - муж, 2 - жен, или None
-    gender: Optional[Literal[1, 2]] = None
+    # 1 - муж, 2 - жен, 3 - другое
+    gender: Optional[Literal[1, 2, 3]]
     user_params: Optional[UserParamsBase] = None
 
     @field_validator('first_name', 'last_name')
@@ -41,7 +41,6 @@ class UserBase(BaseModel):
         if v >= date.today():
             raise ValueError('Укажите корректную дату рождения')
         return v
-
 
 
 class UserCreate(UserBase):
