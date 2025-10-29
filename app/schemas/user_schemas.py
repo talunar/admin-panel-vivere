@@ -1,0 +1,82 @@
+from datetime import date, datetime
+from pydantic import BaseModel, ConfigDict, EmailStr, computed_field, field_validator
+from typing import Optional, Literal
+
+
+# Схема параметров пользователя. Вынесено отдельно из UserBase
+class UserParamsBase(BaseModel):
+    weight: Optional[float] = None
+    height: Optional[int] = None
+
+    @field_validator('weight')
+    def validate_weight(cls, v):
+        if v is not None and v < 0:
+            raise ValueError('Вес не может быть отрицательным или равен 0')
+        return v
+
+    @field_validator('height')
+    def validate_height(cls, v):
+        if v is not None and v < 0:
+            raise ValueError('Рост не может быть отрицательным или равен 0')
+        return v
+
+# Схема пользователя
+class UserBase(BaseModel):
+    first_name: str
+    last_name: str
+    birthdate: date
+    email: EmailStr
+    # 1 - муж, 2 - жен, 3 - другое
+    gender: Optional[Literal[1, 2, 3]]
+    user_params: Optional[UserParamsBase] = None
+
+    @field_validator('first_name', 'last_name')
+    def validate_name_not_empty(cls, v):
+        if not v or not v.strip():
+            raise ValueError('Имя и фамилия не могут быть пустыми')
+        return v
+
+    @field_validator('birthdate')
+    def validate_birthdate_not_in_future(cls, v):
+        if v >= date.today():
+            raise ValueError('Укажите корректную дату рождения')
+        return v
+
+
+class UserCreate(UserBase):
+    user_params: Optional[UserParamsBase] = None
+
+
+class UserUpdate(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    birthdate: Optional[date] = None
+    email: Optional[EmailStr] = None
+    gender: Optional[Literal[1, 2]] = None
+    user_params: Optional[UserParamsBase] = None
+
+
+# Нужно для ответа клиенту, определяет, какие данные отдает api по параметрам
+class UserParams(UserParamsBase):
+    id: int
+    user_id: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Нужно для ответа клиенту, определяет, какие данные отдает api
+class User(UserBase):
+    id: int
+    cdate: Optional[datetime] = None
+    mdate: Optional[datetime] = None
+    user_params: Optional[UserParams] = None
+
+    @computed_field
+    @property
+    def age(self) -> Optional[int]:
+        if self.birthdate:
+            today = date.today()
+            return today.year - self.birthdate.year - \
+                   ((today.month, today.day) < (self.birthdate.month, self.birthdate.day))
+        return None
+
+    model_config = ConfigDict(from_attributes=True)
