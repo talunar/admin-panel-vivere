@@ -90,7 +90,6 @@ def delete_category(category_id: int, db: Session = Depends(get_db),
                 summary="Реактивировать категорию")
 def activate_category_route(category_id: int, db: Session = Depends(get_db),
                             current_user_id: int = Depends(get_current_user_id)):
-
     updated_category = category_crud.activate_category(db, category_id, current_user_id)
 
     if updated_category is None:

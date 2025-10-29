@@ -1,7 +1,13 @@
 import logging
 import sys
-from pydantic_settings import BaseSettings
+from pathlib import Path
 
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+ENV_PATH = BASE_DIR / '.env'
 
 def configure_logging():
     root_logger = logging.getLogger()
@@ -20,9 +26,15 @@ def configure_logging():
 
 
 class Settings(BaseSettings):
-    secret_key: str = "111" # секретный ключ
-    class Config:
-        case_sensitive = True
+    secret_key: str = Field( validation_alias="SECRET_KEY")
 
+    database_host: str = Field(validation_alias="DATABASE_HOST")
+    database_name: str = Field(validation_alias="DATABASE_NAME")
+    database_user: str = Field(validation_alias="DATABASE_USER")
+    database_password: str = Field(validation_alias="DATABASE_PASSWORD")
 
-settings = Settings()
+    model_config = SettingsConfigDict(
+        env_file=ENV_PATH,
+        extra='ignore',
+        env_file_encoding='utf-8'
+    )

@@ -1,0 +1,33 @@
+networks:
+  global-network:
+    external: true
+
+services:
+  vivere-admin:
+    build: .
+    ports:
+      - ${PORT}:8080
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${DATABASE_USER:-app}:${DATABASE_PASSWORD:-!ChangeMe!}@postgres:5432/${DATABASE_NAME:-app}?sslmode=disable
+    networks:
+      - global-network
+    depends_on:
+      - postgres
+    volumes:
+      - .:/app
+
+    command: [ "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--reload" ]
+
+  postgres:
+    image: postgres:17
+    ports:
+      - ${DATABASE_PORT}:5432
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME}
+    networks:
+      - global-network
