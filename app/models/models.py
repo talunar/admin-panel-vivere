@@ -3,6 +3,7 @@ from sqlalchemy import Column, Integer, String, Float, DateTime,ForeignKey, Bool
 from sqlalchemy.orm import relationship
 from app.database.database import Base
 
+# модель юзеров
 class User(Base):
     __tablename__ = "user"
     id = Column(Integer, primary_key=True, index=True)
@@ -20,11 +21,12 @@ class User(Base):
 class UserParams(Base):
     __tablename__ = "user_param"
     id = Column(Integer, primary_key=True, index=True)
-    age = Column(Integer)
     weight = Column(Float)
     height = Column(Integer)
+    age = Column(Integer)
     # Добавляем ForeignKey для связи с таблицей users
     user_id = Column(Integer, ForeignKey("user.id"))
+
     user = relationship("User", back_populates="user_param")
 
 class Category(Base):
