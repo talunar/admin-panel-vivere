@@ -38,3 +38,7 @@ class Settings(BaseSettings):
         extra='ignore',
         env_file_encoding='utf-8'
     )
+
+
+def settings():
+    return None
