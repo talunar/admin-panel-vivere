@@ -5,8 +5,10 @@ from sqlalchemy import pool
 
 from alembic import context
 
+
 from app.database.database import Base
 from app.models import models
+from app.config import settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -41,7 +43,9 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option("sqlalchemy.url")
+    url = settings.get_settings().DATABASE_URL
+    if not url:
+        url = config.get_main_option("sqlalchemy.url")
     context.configure(
         url=url,
         target_metadata=Base.metadata,

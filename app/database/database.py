@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 # ----------------------------------------------------------------------
 # Строка подключения берется из нашего объекта settings, который
 # автоматически формирует ее из переменных окружения (host, user, pass, etc.)
-SQLALCHEMY_DATABASE_URL = settings.DATABASE_URL
+SQLALCHEMY_DATABASE_URL = settings.get_settings().DATABASE_URL
 # Пример: postgresql+psycopg2://admin:123456@db:5432/store_db
 
 try:
@@ -40,10 +40,10 @@ def get_db():
     try:
         logger.debug("Сессия базы данных создана.")
         yield db
-    except Exception as e:
+    except Exception as err:
         # Если в роутере произошла ошибка (исключение):
         db.rollback()
-        logger.error("Произошла ошибка транзакции. Выполнен rollback.")
+        logger.error(f"Произошла ошибка транзакции. Выполнен rollback. {err}")
         raise
     finally:
         db.close()

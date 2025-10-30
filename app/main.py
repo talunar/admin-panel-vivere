@@ -1,7 +1,7 @@
 import uvicorn
 import logging
 from fastapi import FastAPI
-from app.config import configure_logging
+from app.config.settings import configure_logging
 
 from app.routers import users, category
 

@@ -57,9 +57,6 @@ class Settings(BaseSettings):
         )
 
 
-# Создаем единственный экземпляр настроек
-settings = Settings()
-
 def get_settings():
     """Возвращает экземпляр настроек."""
-    return settings
+    return Settings()
