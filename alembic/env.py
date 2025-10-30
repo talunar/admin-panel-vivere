@@ -1,13 +1,10 @@
+import os
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import pool, create_engine
 
 from alembic import context
 
-
-from app.database.database import Base
-from app.models import models
 from app.config import settings
 
 # this is the Alembic Config object, which provides
@@ -43,9 +40,8 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = settings.get_settings().DATABASE_URL
-    if not url:
-        url = config.get_main_option("sqlalchemy.url")
+    url = os.environ.get("DATABASE_URL")
+
     context.configure(
         url=url,
         target_metadata=Base.metadata,
@@ -64,9 +60,10 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    url = settings.get_settings().DATABASE_URL
+
+    connectable = create_engine(
+        url, # Передаем готовую строку
         poolclass=pool.NullPool,
     )
 

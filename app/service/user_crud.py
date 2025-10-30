@@ -34,32 +34,32 @@ def get_users(db: Session, skip: int = 0, limit: int = 100):
 
 def create_user(db: Session, user: user_schemas.UserCreate):  # Создание нового пользователя
     logger.info(f"Создания пользователя с email: {user.email}.")
+    try:
+        if get_user_by_email(db, email=user.email):
+            logger.warning(f"Попытка создать пользователя. Email уже зарегистрирован: {user.email}")
+            raise ValueError("Email уже зарегистрирован.")
 
-    if get_user_by_email(db, email=user.email):
-        logger.warning(f"Попытка создать пользователя. Email уже зарегистрирован: {user.email}")
-        raise ValueError("Email уже зарегистрирован.")
-
-    db_user = models.User(
-        first_name=user.first_name,
-        last_name=user.last_name,
-        birthdate=user.birthdate,
-        email=user.email,
-        gender=user.gender,
-    )
-
-    db.add(db_user)
-
-    if user.user_params:
-        user_params_obj = models.UserParams(
-            weight=user.user_params.weight,
-            height=user.user_params.height,
-            user=db_user
+        db_user = models.User(
+            first_name=user.first_name,
+            last_name=user.last_name,
+            birthdate=user.birthdate,
+            email=user.email,
+            gender=user.gender,
         )
 
-        db.add(user_params_obj)
-        logger.info(f"Параметры пользователя добавлены в транзакцию.")
+        db.add(db_user)
 
-    try:
+        if user.user_params:
+            user_params_obj = models.UserParams(
+                weight=user.user_params.weight,
+                height=user.user_params.height,
+                user=db_user
+            )
+
+            db.add(user_params_obj)
+            logger.info(f"Параметры пользователя добавлены в транзакцию.")
+
+
         db.commit()
         db.refresh(db_user)
         logger.info(f"Пользователь с ID: {db_user.id} и его параметры успешно созданы.")
