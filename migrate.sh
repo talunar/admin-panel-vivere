@@ -33,17 +33,3 @@ END
 echo "Running Alembic migrations (upgrade head)..."
 # Alembic использует переменную DATABASE_URL для подключения
 alembic upgrade head
-
-# --- 3. Запуск приложения Uvicorn ---
-echo "Starting FastAPI application..."
-
-# Проверяем, был ли передан аргумент "--reload"
-if [[ "$1" == "--reload" ]]; then
-    echo "Running in development mode with --reload."
-    # Режим разработки
-    exec uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
-else
-    echo "Running in production mode."
-    # Продакшн режим
-    exec uvicorn app.main:app --host 0.0.0.0 --port 8080
-fi
