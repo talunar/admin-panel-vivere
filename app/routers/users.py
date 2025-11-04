@@ -22,6 +22,7 @@ def create_user(user: user_schemas.UserCreate, db: Session = Depends(get_db)):
     return user_crud.create_user(db=db, user=user)
 
 
+
 @router.get("/", response_model=List[user_schemas.User], summary="Получить список всех пользователей")
 def read_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     users = user_crud.get_users(db, skip=skip, limit=limit)

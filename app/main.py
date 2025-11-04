@@ -1,7 +1,8 @@
 import uvicorn
 import logging
 from fastapi import FastAPI
-from app.config import configure_logging, Settings
+from app.config.settings import configure_logging
+
 from app.routers import users, category
 
 
@@ -13,9 +14,12 @@ app = FastAPI(
     title="Админка приложения vivere"
 )
 
-app.include_router(users.router, prefix="/users", tags=["users"])
 
-app.include_router(category.category, prefix="/category", tags=["category"])
+
+app.include_router(users.router, tags=["users"])
+
+app.include_router(category.category, tags=["category"], prefix="/category")
+
 
 # if __name__ == "__main__":
 #     settings = Settings()
