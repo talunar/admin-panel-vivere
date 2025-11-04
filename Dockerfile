@@ -76,3 +76,4 @@ ENTRYPOINT ["/app/entrypoint.sh"]
 #
 ## Используем entrypoint
 #ENTRYPOINT ["/app/entrypoint.sh"]
+
