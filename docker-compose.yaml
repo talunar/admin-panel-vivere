@@ -10,6 +10,7 @@ services:
     env_file:
       - .env
     environment:
+      ENVIRONMENT: ${BUILD_TAG:-development}
       DATABASE_URL: postgres://${DATABASE_USER:-app}:${DATABASE_PASSWORD:-!ChangeMe!}@postgres:5432/${DATABASE_NAME:-app}?sslmode=disable
     networks:
       - global-network
@@ -18,7 +19,6 @@ services:
     volumes:
       - .:/app
 
-    command: [ "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--reload" ]
 
   postgres:
     image: postgres:17
