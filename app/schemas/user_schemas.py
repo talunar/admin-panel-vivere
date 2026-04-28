@@ -27,13 +27,13 @@ class UserBase(BaseModel):
     birthdate: date
     email: EmailStr
     # 1 - муж, 2 - жен, 3 - другое
-    gender: Optional[Literal[1, 2, 3]]
+    gender: Optional[int]
     user_params: Optional[UserParamsBase] = None
 
     @field_validator('first_name', 'last_name')
     def validate_name_not_empty(cls, v):
         if not v or not v.strip():
-            raise ValueError('Имя и фамилия не могут быть пустыми')
+            return ValueError('Имя и фамилия не могут быть пустыми')
         return v
 
     @field_validator('birthdate')
